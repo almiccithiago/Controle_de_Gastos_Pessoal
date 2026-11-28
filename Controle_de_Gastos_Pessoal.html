@@ -1329,11 +1329,49 @@
     .vg-seccard .vg-btn{ align-self:flex-start; }
     .summary-card .value{ overflow-wrap:anywhere; }
   }
+  /* ===== v.10: passeios em 2 colunas — nome do passeio ocupa a linha inteira =====
+     Antes o nome ficava espremido (~100px) entre data, hora, valor e caixinhas e o texto
+     aparecia cortado ("playa cale..."). Agora cada passeio tem 2 linhas: [⋮⋮ nome ▲▼×] em cima
+     e [data · hora · valor · dia todo · pago] embaixo; o cabeçalho acompanha a 2ª linha. */
+  @media (min-width:1100px){
+    #vg-root .vg-days table.vg-table, #vg-root .vg-days table.vg-table thead, #vg-root .vg-days table.vg-table tbody{ display:block; width:100%; }
+    #vg-root .vg-days table.vg-table colgroup{ display:none; }
+    #vg-root .vg-days table.vg-table thead tr,
+    #vg-root .vg-days tr.vg-prow{
+      display:grid; grid-template-columns:22px 124px 72px minmax(0,1fr) 60px 58px; column-gap:6px; align-items:center;
+    }
+    #vg-root .vg-days table.vg-table thead tr{ grid-template-areas:". d h v t p"; }
+    #vg-root .vg-days table.vg-table thead th{ display:block; padding:3px 0; }
+    #vg-root .vg-days table.vg-table thead th:nth-child(1),
+    #vg-root .vg-days table.vg-table thead th:nth-child(2),
+    #vg-root .vg-days table.vg-table thead th:nth-child(8){ display:none; }
+    #vg-root .vg-days table.vg-table thead th:nth-child(3){ grid-area:d; }
+    #vg-root .vg-days table.vg-table thead th:nth-child(4){ grid-area:h; }
+    #vg-root .vg-days table.vg-table thead th:nth-child(5){ grid-area:v; }
+    #vg-root .vg-days table.vg-table thead th:nth-child(6){ grid-area:t; text-align:center; }
+    #vg-root .vg-days table.vg-table thead th:nth-child(7){ grid-area:p; text-align:center; }
+    #vg-root .vg-days tr.vg-prow{
+      grid-template-areas:"g n n n n a" ". d h v t p"; row-gap:5px;
+      padding:6px 4px; border-bottom:1px solid var(--border); border-radius:8px;
+    }
+    #vg-root .vg-days tr.vg-prow td{ display:block; padding:0; min-width:0; background:transparent !important; border-radius:0 !important; }
+    #vg-root .vg-days tr.vg-prow.done{ background:#EEF0F3; }
+    #vg-root .vg-days tr.vg-prow.over td{ box-shadow:none; }
+    #vg-root .vg-days tr.vg-prow.over{ box-shadow:0 -2px 0 var(--blue); }
+    #vg-root .vg-days .vg-c-g{ grid-area:g; }
+    #vg-root .vg-days .vg-c-n{ grid-area:n; }
+    #vg-root .vg-days .vg-c-a{ grid-area:a; justify-self:end; }
+    #vg-root .vg-days .vg-c-d{ grid-area:d; }
+    #vg-root .vg-days .vg-c-h{ grid-area:h; }
+    #vg-root .vg-days .vg-c-v{ grid-area:v; }
+    #vg-root .vg-days .vg-c-t{ grid-area:t; text-align:center; }
+    #vg-root .vg-days .vg-c-p{ grid-area:p; text-align:center; }
+  }
 </style>
 </head>
 <body>
 
-<div id="version-badge" style="position:fixed; top:8px; right:10px; z-index:200; background:rgba(11,31,56,0.35); color:rgba(255,255,255,0.85); font-weight:600; font-size:10px; padding:2px 7px; border-radius:6px; font-family:monospace; pointer-events:none;">v2026-11-20.1</div>
+<div id="version-badge" style="position:fixed; top:8px; right:10px; z-index:200; background:rgba(11,31,56,0.35); color:rgba(255,255,255,0.85); font-weight:600; font-size:10px; padding:2px 7px; border-radius:6px; font-family:monospace; pointer-events:none;">v2026-11-28.1</div>
 <div id="lock-screen">
   <div class="lock-card">
     <div class="lock-mark">TA</div>
