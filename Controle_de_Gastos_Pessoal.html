@@ -1371,7 +1371,7 @@
 </head>
 <body>
 
-<div id="version-badge" style="position:fixed; top:8px; right:10px; z-index:200; background:rgba(11,31,56,0.35); color:rgba(255,255,255,0.85); font-weight:600; font-size:10px; padding:2px 7px; border-radius:6px; font-family:monospace; pointer-events:none;">v2026-11-28.1</div>
+<div id="version-badge" style="position:fixed; top:8px; right:10px; z-index:200; background:rgba(11,31,56,0.35); color:rgba(255,255,255,0.85); font-weight:600; font-size:10px; padding:2px 7px; border-radius:6px; font-family:monospace; pointer-events:none;">v2026-11-28.2</div>
 <div id="lock-screen">
   <div class="lock-card">
     <div class="lock-mark">TA</div>
@@ -5927,10 +5927,10 @@ function vgExportarPdf(nome){
   <h1>${escapeHtml(nome)}</h1>
   <div class="sub">${escapeHtml(vgPeriodo(t))}</div>
   <div class="cards">
-    <div>Total da viagem<b>R$ ${fmt(T.total)}</b></div>
-    <div>Já pago<b>R$ ${fmt(T.pago)}</b></div>
-    <div>A pagar<b>R$ ${fmt(T.aPagar)}</b></div>
     <div>Orçamento<b>${orc > 0 ? 'R$ ' + fmt(orc) : '—'}</b></div>
+    <div>A pagar<b>R$ ${fmt(T.aPagar)}</b></div>
+    <div>Já pago<b>R$ ${fmt(T.pago)}</b></div>
+    <div>Restam do orçamento<b${orc > 0 && orc - T.total < 0 ? ' style="color:#DC2626;"' : ''}>${orc > 0 ? (orc - T.total < 0 ? '−R$ ' + fmt(round2(T.total - orc)) : 'R$ ' + fmt(round2(orc - T.total))) : '—'}</b></div>
   </div>
   <h2>Passeios</h2><div class="${duasColunas ? 'cols' : ''}">${dias}</div>
   ${mercado ? '<div class="sec">' + mercado + '</div>' : ''}
