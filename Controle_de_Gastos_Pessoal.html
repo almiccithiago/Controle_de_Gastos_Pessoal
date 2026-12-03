@@ -3249,9 +3249,6 @@ function renderMonthView(monthKey){
 
   ${(!isTemplate && !oc.dia08 && Number(t.rendaTotal)===0) ? `<div class="receb-warning">⚠️ o recebimento está em R$ 0,00 — confira se não foi esquecido de preencher.</div>` : ''}
 
-  ${oc.dia08 ? `<div class="blocos-ocultos-bar">
-    <button class="block-restore" data-restore="dia08">+ mostrar bloco Vencimentos</button>
-  </div>` : ''}
   `;
 
   if(!m.detalhamentos) m.detalhamentos = [];
