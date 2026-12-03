@@ -1371,7 +1371,7 @@
 </head>
 <body>
 
-<div id="version-badge" style="position:fixed; top:8px; right:10px; z-index:200; background:rgba(11,31,56,0.35); color:rgba(255,255,255,0.85); font-weight:600; font-size:10px; padding:2px 7px; border-radius:6px; font-family:monospace; pointer-events:none;">v2026-11-28.2</div>
+<div id="version-badge" style="position:fixed; top:8px; right:10px; z-index:200; background:rgba(11,31,56,0.35); color:rgba(255,255,255,0.85); font-weight:600; font-size:10px; padding:2px 7px; border-radius:6px; font-family:monospace; pointer-events:none;">v2026-12-03.1</div>
 <div id="lock-screen">
   <div class="lock-card">
     <div class="lock-mark">TA</div>
@@ -5138,7 +5138,7 @@ function vgTotais(t){
   const m = cot > 0 ? ml / cot : 0, mp = cot > 0 ? mlp / cot : 0;
   const c = vgCarTotal(t);
   const total = p + c + m, pago = pp + (t.car.pago ? c : 0) + mp;
-  return { p:round2(p), c:round2(c), m:round2(m), mComprado:round2(mp), mLocal:round2(ml), mLocalComprado:round2(mlp), total:round2(total), pago:round2(pago), aPagar:round2(total - pago) };
+  return { p:round2(p), pPago:round2(pp), orcUsado:round2(total - pp), c:round2(c), m:round2(m), mComprado:round2(mp), mLocal:round2(ml), mLocalComprado:round2(mlp), total:round2(total), pago:round2(pago), aPagar:round2(total - pago) };
 }
 // Horário de um passeio para mostrar: "dia todo", a hora digitada ou vazio.
 function vgHoraTxt(x){ return x.dt ? 'dia todo' : (x.h || ''); }
@@ -5555,18 +5555,18 @@ function vgRefresh(){
     root.querySelectorAll('[data-tot]').forEach(el=>{ const x = t.mercado[+el.dataset.tot]; el.textContent = (x && vgNum(x.v)) ? '= ' + vgLocal(vgLinhaMercado(x)) + ' ' + info.cod : ''; });
     set('m-cot-note', cotM > 0 ? '' : 'Informe a cotação na aba Resumo (Câmbio) para converter o supermercado em reais.');
   }
-  const orc = vgNum(t.orcamento), ratio = orc > 0 ? T.total / orc : 0;
+  const orc = vgNum(t.orcamento), ratio = orc > 0 ? T.orcUsado / orc : 0;
   root.querySelectorAll('[data-live="bar"]').forEach(el=>{
     el.style.width = Math.min(100, Math.round(ratio * 100)) + '%';
     el.style.background = ratio > 1 ? 'var(--red)' : (ratio >= 0.8 ? 'var(--amber)' : 'var(--green)');
   });
   root.querySelectorAll('[data-live="note"]').forEach(el=>{
-    el.textContent = orc > 0 ? (ratio > 1 ? `Estourou em R$ ${fmt(round2(T.total - orc))}` : `Restam R$ ${fmt(round2(orc - T.total))} (${Math.round(ratio * 100)}% usado)`) : 'Defina um orçamento para acompanhar quanto já usou.';
+    el.textContent = orc > 0 ? (ratio > 1 ? `Estourou em R$ ${fmt(round2(T.orcUsado - orc))}` : `Restam R$ ${fmt(round2(orc - T.orcUsado))} (${Math.round(ratio * 100)}% usado)`) : 'Defina um orçamento para acompanhar quanto já usou.';
     el.style.color = ratio > 1 ? 'var(--red)' : 'var(--muted)';
   });
   // conversão para a moeda local (pesos chilenos por padrão)
   const cot = vgNum(t.cotacao);
-  const resta = orc > 0 ? round2(orc - T.total) : null;
+  const resta = orc > 0 ? round2(orc - T.orcUsado) : null; // passeios já pagos não descontam do orçamento
   set('resta', resta === null ? '—' : (resta < 0 ? '−R$ ' + fmt(-resta) : 'R$ ' + fmt(resta)));
   set('resta-conv-label', `restam em ${info.nome}`);
   if(resta === null){ set('resta-conv', '—'); set('resta-conv-sub', 'defina o orçamento'); }
@@ -5926,7 +5926,7 @@ function vgExportarPdf(nome){
     <div>Orçamento<b>${orc > 0 ? 'R$ ' + fmt(orc) : '—'}</b></div>
     <div>A pagar<b>R$ ${fmt(T.aPagar)}</b></div>
     <div>Já pago<b>R$ ${fmt(T.pago)}</b></div>
-    <div>Restam do orçamento<b${orc > 0 && orc - T.total < 0 ? ' style="color:#DC2626;"' : ''}>${orc > 0 ? (orc - T.total < 0 ? '−R$ ' + fmt(round2(T.total - orc)) : 'R$ ' + fmt(round2(orc - T.total))) : '—'}</b></div>
+    <div>Restam do orçamento<b${orc > 0 && orc - T.orcUsado < 0 ? ' style="color:#DC2626;"' : ''}>${orc > 0 ? (orc - T.orcUsado < 0 ? '−R$ ' + fmt(round2(T.orcUsado - orc)) : 'R$ ' + fmt(round2(orc - T.orcUsado))) : '—'}</b></div>
   </div>
   <h2>Passeios</h2><div class="${duasColunas ? 'cols' : ''}">${dias}</div>
   ${mercado ? '<div class="sec">' + mercado + '</div>' : ''}
