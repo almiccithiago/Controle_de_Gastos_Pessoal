@@ -1371,7 +1371,7 @@
 </head>
 <body>
 
-<div id="version-badge" style="position:fixed; top:8px; right:10px; z-index:200; background:rgba(11,31,56,0.35); color:rgba(255,255,255,0.85); font-weight:600; font-size:10px; padding:2px 7px; border-radius:6px; font-family:monospace; pointer-events:none;">v2026-12-04.1</div>
+<div id="version-badge" style="position:fixed; top:8px; right:10px; z-index:200; background:rgba(11,31,56,0.35); color:rgba(255,255,255,0.85); font-weight:600; font-size:10px; padding:2px 7px; border-radius:6px; font-family:monospace; pointer-events:none;">v2026-12-04.4</div>
 <div id="lock-screen">
   <div class="lock-card">
     <div class="lock-mark">TA</div>
@@ -4923,6 +4923,23 @@ function vgDiasEntre(aISO, bISO){
   if(!a || !b) return null;
   return Math.round((b - a) / 86400000);
 }
+// dias que contam para o valor por dia (usa "Chegada no país" e "Saída do país"; vazios = datas de ida e volta).
+// Dia da chegada: conta se chegar até as 18h (sem hora, conta). Dia da saída: conta se sair depois das 10h (sem hora, não conta).
+function vgDiasNoLocal(t){
+  const parte = (dt, dataPadrao)=>{
+    const m = /^(\d{4}-\d{2}-\d{2})(?:T(\d{1,2}):(\d{2}))?/.exec(dt || '');
+    return m ? { d:m[1], h: m[2] !== undefined ? (+m[2]) + (+m[3]) / 60 : null } : { d:dataPadrao, h:null };
+  };
+  const ch = parte(t.chegadaPais, t.inicio), sa = parte(t.saidaPais, t.fim);
+  if(!ch.d || !sa.d || sa.d < ch.d) return null;
+  const n = vgDiasEntre(ch.d, sa.d);
+  if(n === null) return null;
+  if(n === 0) return (ch.h !== null && sa.h !== null) ? (sa.h - ch.h >= 4 ? 1 : 0) : 1;
+  let dias = n - 1;                                   // dias inteiros no meio
+  if(ch.h === null || ch.h <= 18) dias++;             // dia da chegada (até 18h)
+  if(sa.h !== null && sa.h > 10) dias++;              // dia da saída (depois das 10h)
+  return dias;
+}
 function vgDataBR(iso){ return iso ? iso.split('-').reverse().join('/') : ''; }
 function vgSemana(iso){
   const d = vgParseISO(iso);
@@ -4980,7 +4997,7 @@ function vgMoedaInfo(t){
 // ---------- dados ----------
 function vgNovaViagem(){
   return {
-    inicio:'', fim:'', orcamento:0, moeda:'', cotacao:0, cor:VG_CORES[0],
+    inicio:'', fim:'', chegadaPais:'', saidaPais:'', orcamento:0, moeda:'', cotacao:0, cor:VG_CORES[0],
     checklist: VG_CHECKLIST_PADRAO.map(t=>({t, ok:false})),
     passeios:[], mercado:[], diario:[], cidades:{}, playlist:'', galeria:'',
     car:{ cancelado:false, locadora:'', codigo:'', link:'', localR:'', dataR:'', horaR:'', localD:'', dataD:'', horaD:'', diarias:0, valorDiaria:0, seguro:0, taxas:0, comb:0, pago:false }
@@ -5318,6 +5335,8 @@ function vgCapa(t){
   <div class="vg-row">
     <label>Ida<input type="date" ${VG_DATA_ATTR} data-k="inicio" value="${escapeHtml(t.inicio)}"></label>
     <label>Volta<input type="date" ${VG_DATA_ATTR} data-k="fim" value="${escapeHtml(t.fim)}"></label>
+    <label>Chegada no país<input type="datetime-local" min="2000-01-01T00:00" max="2099-12-31T23:59" data-k="chegadaPais" value="${escapeHtml(t.chegadaPais || '')}"></label>
+    <label>Saída do país<input type="datetime-local" min="2000-01-01T00:00" max="2099-12-31T23:59" data-k="saidaPais" value="${escapeHtml(t.saidaPais || '')}"></label>
     <span class="vg-colors" role="group" aria-label="Cor da viagem">${VG_CORES.map(cor=>`<button type="button" class="vg-dot ${cor === t.cor ? 'on' : ''}" style="background:${cor}" data-act="cor" data-cor="${cor}" aria-label="Cor ${cor}"></button>`).join('')}</span>
   </div>
   <div class="vg-plan">
@@ -5568,11 +5587,11 @@ function vgRefresh(){
   // valor por dia: o que resta do orçamento dividido pelos dias de viagem (o último dia não conta, saída cedo)
   {
     const restaDia = orc > 0 ? round2(orc - T.orcUsado) : null;
-    const nDias = (t.inicio && t.fim && t.fim >= t.inicio) ? Math.max(1, vgDiasEntre(t.inicio, t.fim)) : null;
+    const nDias = vgDiasNoLocal(t) || null;
     let txt = '';
     if(restaDia !== null && nDias){
-      txt = restaDia > 0 ? `· R$ ${fmt(round2(restaDia / nDias))} por dia (${nDias} ${nDias === 1 ? 'dia' : 'dias'}, sem contar o último)` : '· sem saldo por dia';
-    } else if(restaDia !== null){ txt = '· defina ida e volta para ver o valor por dia'; }
+      txt = restaDia > 0 ? `· R$ ${fmt(round2(restaDia / nDias))} por dia (${nDias} ${nDias === 1 ? 'dia' : 'dias'} no destino)` : '· sem saldo por dia';
+    } else if(restaDia !== null){ txt = '· defina a chegada e a saída do país (ou ida e volta) para ver o valor por dia'; }
     root.querySelectorAll('[data-live="por-dia"]').forEach(el=>{ el.textContent = txt; el.style.color = restaDia !== null && restaDia <= 0 ? 'var(--red)' : 'var(--text, inherit)'; });
   }
   // conversão para a moeda local (pesos chilenos por padrão)
