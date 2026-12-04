@@ -974,6 +974,10 @@
   #vg-root input:focus, #vg-root select:focus, #vg-root textarea:focus{ outline:2px solid var(--blue); outline-offset:-1px; }
   #vg-root .vg-row input[type=text], #vg-root .vg-row input[type=date]{ width:auto; min-width:140px; }
   #vg-root .vg-row input[type=datetime-local]{ width:auto; min-width:200px; }
+  #vg-root .vg-car-locked{ opacity:.55; filter:grayscale(1); pointer-events:none; user-select:none; }
+  #vg-root .vg-car-locked input, #vg-root .vg-car-locked .vg-btn{ background:#EEF0F3 !important; color:#8A94A3 !important; border-color:#D9DEE5 !important; }
+  #vg-root .vg-car-locked a.vg-btn{ pointer-events:auto; }   /* o link da reserva continua abrindo */
+  #vg-root .vg-car-paidnote{ background:#ECFDF5; border:1px solid #A7F3D0; color:#065F46; border-radius:10px; padding:9px 12px; font-size:13px; margin-bottom:12px; }
   #vg-root input[type=checkbox]{ width:18px; height:18px; accent-color:var(--teal); cursor:pointer; }
   #vg-root input[type=range]{ flex:1; accent-color:var(--blue); }
   .vg-right{ text-align:right; }
@@ -1372,7 +1376,7 @@
 </head>
 <body>
 
-<div id="version-badge" style="position:fixed; top:8px; right:10px; z-index:200; background:rgba(11,31,56,0.35); color:rgba(255,255,255,0.85); font-weight:600; font-size:10px; padding:2px 7px; border-radius:6px; font-family:monospace; pointer-events:none;">v2026-12-04.6</div>
+<div id="version-badge" style="position:fixed; top:8px; right:10px; z-index:200; background:rgba(11,31,56,0.35); color:rgba(255,255,255,0.85); font-weight:600; font-size:10px; padding:2px 7px; border-radius:6px; font-family:monospace; pointer-events:none;">v2026-12-04.7</div>
 <div id="lock-screen">
   <div class="lock-card">
     <div class="lock-mark">TA</div>
@@ -5158,7 +5162,8 @@ function vgTotais(t){
   const m = cot > 0 ? ml / cot : 0, mp = cot > 0 ? mlp / cot : 0;
   const c = vgCarTotal(t);
   const total = p + c + m, pago = pp + (t.car.pago ? c : 0) + mp;
-  return { p:round2(p), pPago:round2(pp), orcUsado:round2(total - pp), c:round2(c), m:round2(m), mComprado:round2(mp), mLocal:round2(ml), mLocalComprado:round2(mlp), total:round2(total), pago:round2(pago), aPagar:round2(total - pago) };
+  return { p:round2(p), pPago:round2(pp), orcUsado:round2(total - pp - (t.car.pago ? c : 0)),   // passeios e aluguel de carro já pagos não descontam do orçamento
+    c:round2(c), m:round2(m), mComprado:round2(mp), mLocal:round2(ml), mLocalComprado:round2(mlp), total:round2(total), pago:round2(pago), aPagar:round2(total - pago) };
 }
 // Horário de um passeio para mostrar: "dia todo", a hora digitada ou vazio.
 function vgHoraTxt(x){ return x.dt ? 'dia todo' : (x.h || ''); }
@@ -5508,18 +5513,20 @@ function vgCar(t){
   const campo = (f, rotulo, tipo, ph)=>{
     const ehNum = VG_CAR_NUM.includes(f);
     const valor = ehNum ? (f === 'diarias' ? (vgNum(c[f]) || '') : vgMoney(c[f])) : escapeHtml(c[f] || '');
-    const extra = tipo === 'date' ? ' ' + VG_DATA_ATTR : (tipo === 'time' ? ' ' + VG_HORA_ATTR : '');
+    const extra = (tipo === 'date' ? ' ' + VG_DATA_ATTR : (tipo === 'time' ? ' ' + VG_HORA_ATTR : '')) + (c.pago ? ' disabled' : '');
     return `<label>${rotulo}<input type="${tipo === 'time' ? 'text' : tipo}"${extra} ${ehNum ? 'inputmode="decimal" class="vg-right"' : ''} data-car="${f}" value="${valor}" placeholder="${ph || ''}"></label>`;
   };
   const grupo = (titulo, inner)=>`<div class="vg-group"><div class="vg-group-title">${titulo}</div><div class="vg-form-grid">${inner}</div></div>`;
   const url = vgUrlSegura(c.link);
-  return `<div class="vg-car-top"><span class="vg-muted">Não vai alugar carro? Cancele e nada daqui entra no total.</span><button type="button" class="vg-btn danger" data-act="car-cancelar">Cancelar aluguel</button></div>`
+  const travado = c.pago ? ' disabled' : '';
+  return (c.pago ? `<div class="vg-car-paidnote">✅ <b>Reserva paga.</b> Os campos estão travados e o valor não desconta mais do orçamento. Para editar, desmarque “Reserva paga” no final.</div>` : '')
+    + `<div class="${c.pago ? 'vg-car-locked' : ''}"><div class="vg-car-top"><span class="vg-muted">Não vai alugar carro? Cancele e nada daqui entra no total.</span><button type="button" class="vg-btn danger" data-act="car-cancelar"${travado}>Cancelar aluguel</button></div>`
     + grupo('Reserva', campo('locadora', 'Locadora', 'text', 'Nome da locadora') + campo('codigo', 'Código da reserva', 'text', 'Opcional')
       + `<div class="vg-linkrow">${campo('link', 'Link da reserva', 'text', 'Cole o link aqui')}${url ? `<a class="vg-btn" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Abrir</a>` : ''}</div>`)
     + grupo('Retirada', campo('localR', 'Local', 'text', 'Aeroporto ou loja') + campo('dataR', 'Data', 'date') + campo('horaR', 'Hora', 'time'))
     + grupo('Devolução', campo('localD', 'Local', 'text', 'Aeroporto ou loja') + campo('dataD', 'Data', 'date') + campo('horaD', 'Hora', 'time'))
     + grupo('Valores', campo('diarias', 'Diárias', 'text', '0') + campo('valorDiaria', 'Valor da diária (R$)', 'text', '0,00') + campo('seguro', 'Seguro (R$)', 'text', '0,00') + campo('taxas', 'Taxas (R$)', 'text', '0,00') + campo('comb', 'Combustível e pedágios (R$)', 'text', '0,00'))
-    + `<button type="button" class="vg-btn" data-act="calc-diarias">Calcular diárias pelas datas</button>
+    + `<button type="button" class="vg-btn" data-act="calc-diarias"${travado}>Calcular diárias pelas datas</button></div>
     <div class="vg-cartotal">
       <label class="vg-check"><input type="checkbox" data-car="pago" ${c.pago ? 'checked' : ''}> Reserva paga</label>
       <div style="text-align:right;"><div class="vg-muted">Total do aluguel</div><div class="vg-cartotal-v" data-live="c-total">R$ ${fmt(T.c)}</div></div>
@@ -5597,7 +5604,7 @@ function vgRefresh(){
   }
   // conversão para a moeda local (pesos chilenos por padrão)
   const cot = vgNum(t.cotacao);
-  const resta = orc > 0 ? round2(orc - T.orcUsado) : null; // passeios já pagos não descontam do orçamento
+  const resta = orc > 0 ? round2(orc - T.orcUsado) : null; // passeios e carro já pagos não descontam do orçamento
   set('resta', resta === null ? '—' : (resta < 0 ? '−R$ ' + fmt(-resta) : 'R$ ' + fmt(resta)));
   set('resta-conv-label', `restam em ${info.nome}`);
   if(resta === null){ set('resta-conv', '—'); set('resta-conv-sub', 'defina o orçamento'); }
@@ -5695,7 +5702,7 @@ function vgOnChange(e){
   save();
   const segmentado = el.type === 'date' || el.type === 'time' || el.type === 'datetime-local' || d.hora !== undefined;
   const estrutural = d.cid !== undefined || (d.p !== undefined && (d.f === 'd' || d.f === 'h' || d.f === 'n' || d.f === 'dt'))
-    || ['playlist','galeria','inicio','fim','chegadaPais','saidaPais'].includes(d.k) || d.car === 'link';
+    || ['playlist','galeria','inicio','fim','chegadaPais','saidaPais'].includes(d.k) || d.car === 'link' || d.car === 'pago';
   if(estrutural && segmentado){ vgPendente = true; vgRefresh(); }   // não redesenha enquanto digita a data
   else if(estrutural){ vgAgendarRender(); }
   else vgRefresh();
