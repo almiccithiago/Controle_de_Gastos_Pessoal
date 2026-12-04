@@ -1372,7 +1372,7 @@
 </head>
 <body>
 
-<div id="version-badge" style="position:fixed; top:8px; right:10px; z-index:200; background:rgba(11,31,56,0.35); color:rgba(255,255,255,0.85); font-weight:600; font-size:10px; padding:2px 7px; border-radius:6px; font-family:monospace; pointer-events:none;">v2026-12-04.5</div>
+<div id="version-badge" style="position:fixed; top:8px; right:10px; z-index:200; background:rgba(11,31,56,0.35); color:rgba(255,255,255,0.85); font-weight:600; font-size:10px; padding:2px 7px; border-radius:6px; font-family:monospace; pointer-events:none;">v2026-12-04.6</div>
 <div id="lock-screen">
   <div class="lock-card">
     <div class="lock-mark">TA</div>
@@ -4925,7 +4925,7 @@ function vgDiasEntre(aISO, bISO){
   return Math.round((b - a) / 86400000);
 }
 // dias que contam para o valor por dia (usa "Chegada no país" e "Saída do país"; vazios = datas de ida e volta).
-// Dia da chegada: conta se chegar até as 18h (sem hora, conta). Dia da saída: conta se sair depois das 10h (sem hora, não conta).
+// Dia da chegada: conta se chegar até as 17h (sem hora, conta). Dia da saída: conta se sair depois das 10h (sem hora, não conta).
 function vgDiasNoLocal(t){
   const parte = (dt, dataPadrao)=>{
     const m = /^(\d{4}-\d{2}-\d{2})(?:T(\d{1,2}):(\d{2}))?/.exec(dt || '');
@@ -4937,7 +4937,7 @@ function vgDiasNoLocal(t){
   if(n === null) return null;
   if(n === 0) return (ch.h !== null && sa.h !== null) ? (sa.h - ch.h >= 4 ? 1 : 0) : 1;
   let dias = n - 1;                                   // dias inteiros no meio
-  if(ch.h === null || ch.h <= 18) dias++;             // dia da chegada (até 18h)
+  if(ch.h === null || ch.h <= 17) dias++;             // dia da chegada (até 17h)
   if(sa.h !== null && sa.h > 10) dias++;              // dia da saída (depois das 10h)
   return dias;
 }
