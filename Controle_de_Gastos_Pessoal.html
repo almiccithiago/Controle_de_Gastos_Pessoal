@@ -967,12 +967,13 @@
   .vg-row{ display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px; }
   .vg-row label, .vg-label, .vg-form-grid label, .vg-linkrow label{ display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); font-weight:600; }
   .vg-note{ font-size:13px; color:var(--muted); align-self:center; }
-  #vg-root input[type=text], #vg-root input[type=date], #vg-root input[type=time], #vg-root select, #vg-root textarea{
+  #vg-root input[type=text], #vg-root input[type=date], #vg-root input[type=time], #vg-root input[type=datetime-local], #vg-root select, #vg-root textarea{
     border:1px solid var(--border); border-radius:8px; padding:7px 9px; font-family:inherit; font-size:13px;
     background:#fff; color:var(--text); width:100%;
   }
   #vg-root input:focus, #vg-root select:focus, #vg-root textarea:focus{ outline:2px solid var(--blue); outline-offset:-1px; }
   #vg-root .vg-row input[type=text], #vg-root .vg-row input[type=date]{ width:auto; min-width:140px; }
+  #vg-root .vg-row input[type=datetime-local]{ width:auto; min-width:200px; }
   #vg-root input[type=checkbox]{ width:18px; height:18px; accent-color:var(--teal); cursor:pointer; }
   #vg-root input[type=range]{ flex:1; accent-color:var(--blue); }
   .vg-right{ text-align:right; }
@@ -1258,8 +1259,8 @@
     /* o iPhone dá zoom sozinho ao tocar num campo com letra menor que 16px e a tela fica deslocada */
     input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea{ font-size:16px !important; }
     /* campo de data do iPhone respeita a largura da coluna (antes invadia a coluna ao lado) */
-    input[type=date]{ min-width:0; max-width:100%; }
-    #vg-root input[type=date]{ -webkit-appearance:none; appearance:none; display:block; min-height:38px; text-align:left; }
+    input[type=date], input[type=datetime-local]{ min-width:0; max-width:100%; }
+    #vg-root input[type=date], #vg-root input[type=datetime-local]{ -webkit-appearance:none; appearance:none; display:block; min-height:38px; text-align:left; }
     input[type=date]::-webkit-date-and-time-value{ text-align:left; }
     /* passeios: cada passeio vira um cartão, sem tabela de 600px rolando para o lado */
     #vg-root .vg-scroll{ overflow:visible; }
@@ -1371,7 +1372,7 @@
 </head>
 <body>
 
-<div id="version-badge" style="position:fixed; top:8px; right:10px; z-index:200; background:rgba(11,31,56,0.35); color:rgba(255,255,255,0.85); font-weight:600; font-size:10px; padding:2px 7px; border-radius:6px; font-family:monospace; pointer-events:none;">v2026-12-04.4</div>
+<div id="version-badge" style="position:fixed; top:8px; right:10px; z-index:200; background:rgba(11,31,56,0.35); color:rgba(255,255,255,0.85); font-weight:600; font-size:10px; padding:2px 7px; border-radius:6px; font-family:monospace; pointer-events:none;">v2026-12-04.5</div>
 <div id="lock-screen">
   <div class="lock-card">
     <div class="lock-mark">TA</div>
@@ -5016,6 +5017,8 @@ function vgNormalizar(t){
   if(!t.cidades || typeof t.cidades !== 'object' || Array.isArray(t.cidades)) t.cidades = {};
   // corrige datas salvas com ano de 2 dígitos (ex.: 0027-01-01 → 2027-01-01)
   t.inicio = vgFixAno(t.inicio); t.fim = vgFixAno(t.fim);
+  if(!t.chegadaPais && t.inicio) t.chegadaPais = t.inicio + 'T00:00';
+  if(!t.saidaPais && t.fim) t.saidaPais = t.fim + 'T00:00';
   t.passeios.forEach(x=>{ x.d = vgFixAno(x.d); });
   t.diario.forEach(x=>{ x.d = vgFixAno(x.d); });
   t.car.dataR = vgFixAno(t.car.dataR); t.car.dataD = vgFixAno(t.car.dataD);
@@ -5239,7 +5242,7 @@ function vgProximo(t){
 }
 function vgContagem(t){
   const hoje = vgHojeISO();
-  if(!t.inicio) return { big:'—', label:'defina as datas da viagem' };
+  if(!t.inicio) return { big:'—', label:'defina a chegada e a saída do país' };
   const ate = vgDiasEntre(hoje, t.inicio);
   if(ate > 0) return { big:String(ate), label: ate === 1 ? 'dia para embarcar' : 'dias para embarcar' };
   const fim = (t.fim && t.fim >= t.inicio) ? t.fim : t.inicio;   // volta antes da ida: considera só o dia da ida
@@ -5285,7 +5288,7 @@ function vgRetroHTML(t){
   const liberada = (t.fim && vgDiasEntre(t.fim, vgHojeISO()) > 0) || viagemRetroPrevia;
   const titulo = `<div class="vg-card-title">🏆 Retrospectiva da viagem</div>`;
   if(!liberada){
-    return titulo + `<p class="vg-muted">Libera quando a viagem terminar${t.fim ? ' (' + vgDataBR(t.fim) + ')' : ' — defina a data de volta acima'}. Ela resume gastos, passeios e notas em poucos números.</p><button type="button" class="vg-btn" data-act="retro-previa">Ver prévia</button>`;
+    return titulo + `<p class="vg-muted">Libera quando a viagem terminar${t.fim ? ' (' + vgDataBR(t.fim) + ')' : ' — defina a saída do país acima'}. Ela resume gastos, passeios e notas em poucos números.</p><button type="button" class="vg-btn" data-act="retro-previa">Ver prévia</button>`;
   }
   const T = vgTotais(t), orc = vgNum(t.orcamento);
   const porDia = {};
@@ -5333,8 +5336,6 @@ function vgCapa(t){
     <div class="vg-count"><div class="vg-count-big" data-live="count-big">${c.big}</div><div data-live="count-label">${escapeHtml(c.label)}</div></div>
   </div>
   <div class="vg-row">
-    <label>Ida<input type="date" ${VG_DATA_ATTR} data-k="inicio" value="${escapeHtml(t.inicio)}"></label>
-    <label>Volta<input type="date" ${VG_DATA_ATTR} data-k="fim" value="${escapeHtml(t.fim)}"></label>
     <label>Chegada no país<input type="datetime-local" min="2000-01-01T00:00" max="2099-12-31T23:59" data-k="chegadaPais" value="${escapeHtml(t.chegadaPais || '')}"></label>
     <label>Saída do país<input type="datetime-local" min="2000-01-01T00:00" max="2099-12-31T23:59" data-k="saidaPais" value="${escapeHtml(t.saidaPais || '')}"></label>
     <span class="vg-colors" role="group" aria-label="Cor da viagem">${VG_CORES.map(cor=>`<button type="button" class="vg-dot ${cor === t.cor ? 'on' : ''}" style="background:${cor}" data-act="cor" data-cor="${cor}" aria-label="Cor ${cor}"></button>`).join('')}</span>
@@ -5646,6 +5647,8 @@ function vgAplicar(el){
     t.car[d.car] = VG_CAR_NUM.includes(d.car) ? vgNum(parseValorBR(val)) : (d.car === 'pago' ? !!val : val);
   } else if(d.k !== undefined){
     t[d.k] = (d.k === 'orcamento' || d.k === 'cotacao') ? vgNum(parseValorBR(val)) : val;
+    if(d.k === 'chegadaPais' && /^\d{4}-\d{2}-\d{2}/.test(val)) t.inicio = val.slice(0, 10);   // a data da chegada vira o início da viagem
+    if(d.k === 'saidaPais' && /^\d{4}-\d{2}-\d{2}/.test(val)) t.fim = val.slice(0, 10);        // a data da saída vira o fim da viagem
   } else { return false; }
   return true;
 }
@@ -5690,9 +5693,9 @@ function vgOnChange(e){
   if(d.k === 'orcamento') el.value = vgMoney(t.orcamento);
   if(d.k === 'cotacao') el.value = vgCot(t.cotacao);
   save();
-  const segmentado = el.type === 'date' || el.type === 'time' || d.hora !== undefined;
+  const segmentado = el.type === 'date' || el.type === 'time' || el.type === 'datetime-local' || d.hora !== undefined;
   const estrutural = d.cid !== undefined || (d.p !== undefined && (d.f === 'd' || d.f === 'h' || d.f === 'n' || d.f === 'dt'))
-    || ['playlist','galeria','inicio','fim'].includes(d.k) || d.car === 'link';
+    || ['playlist','galeria','inicio','fim','chegadaPais','saidaPais'].includes(d.k) || d.car === 'link';
   if(estrutural && segmentado){ vgPendente = true; vgRefresh(); }   // não redesenha enquanto digita a data
   else if(estrutural){ vgAgendarRender(); }
   else vgRefresh();
