@@ -1371,7 +1371,7 @@
 </head>
 <body>
 
-<div id="version-badge" style="position:fixed; top:8px; right:10px; z-index:200; background:rgba(11,31,56,0.35); color:rgba(255,255,255,0.85); font-weight:600; font-size:10px; padding:2px 7px; border-radius:6px; font-family:monospace; pointer-events:none;">v2026-12-03.1</div>
+<div id="version-badge" style="position:fixed; top:8px; right:10px; z-index:200; background:rgba(11,31,56,0.35); color:rgba(255,255,255,0.85); font-weight:600; font-size:10px; padding:2px 7px; border-radius:6px; font-family:monospace; pointer-events:none;">v2026-12-04.1</div>
 <div id="lock-screen">
   <div class="lock-card">
     <div class="lock-mark">TA</div>
@@ -5384,6 +5384,7 @@ function vgResumo(t){
   <div class="vg-row">
     <label>Orçamento da viagem (R$)<input type="text" inputmode="decimal" data-k="orcamento" value="${vgMoney(t.orcamento)}" placeholder="0,00" class="vg-right"></label>
     <span class="vg-note" data-live="note"></span>
+    <span class="vg-note" data-live="por-dia" style="font-weight:600;"></span>
   </div>
   <div class="vg-bar" style="margin-bottom:14px;"><div class="vg-bar-fill" data-live="bar" style="width:0;"></div></div>
   <div class="summary-grid">
@@ -5564,6 +5565,16 @@ function vgRefresh(){
     el.textContent = orc > 0 ? (ratio > 1 ? `Estourou em R$ ${fmt(round2(T.orcUsado - orc))}` : `Restam R$ ${fmt(round2(orc - T.orcUsado))} (${Math.round(ratio * 100)}% usado)`) : 'Defina um orçamento para acompanhar quanto já usou.';
     el.style.color = ratio > 1 ? 'var(--red)' : 'var(--muted)';
   });
+  // valor por dia: o que resta do orçamento dividido pelos dias de viagem (o último dia não conta, saída cedo)
+  {
+    const restaDia = orc > 0 ? round2(orc - T.orcUsado) : null;
+    const nDias = (t.inicio && t.fim && t.fim >= t.inicio) ? Math.max(1, vgDiasEntre(t.inicio, t.fim)) : null;
+    let txt = '';
+    if(restaDia !== null && nDias){
+      txt = restaDia > 0 ? `· R$ ${fmt(round2(restaDia / nDias))} por dia (${nDias} ${nDias === 1 ? 'dia' : 'dias'}, sem contar o último)` : '· sem saldo por dia';
+    } else if(restaDia !== null){ txt = '· defina ida e volta para ver o valor por dia'; }
+    root.querySelectorAll('[data-live="por-dia"]').forEach(el=>{ el.textContent = txt; el.style.color = restaDia !== null && restaDia <= 0 ? 'var(--red)' : 'var(--text, inherit)'; });
+  }
   // conversão para a moeda local (pesos chilenos por padrão)
   const cot = vgNum(t.cotacao);
   const resta = orc > 0 ? round2(orc - T.orcUsado) : null; // passeios já pagos não descontam do orçamento
